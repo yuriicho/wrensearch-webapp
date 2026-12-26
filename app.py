@@ -7,6 +7,8 @@ Run:  pip install streamlit pandas scikit-learn
 import base64
 import re
 import time
+from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.request import urlopen
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +20,8 @@ st.set_page_config(page_title="Wrensearch", layout="wide")
 
 GREEN, GOLD = "#115740", "#B9975B"
 
+FORM_LINK = "https://forms.gle/eRKzJu31kuAkc9Nf9"
+SEARCH_FORM_LINK = "https://docs.google.com/forms/d/e/1FAIpQLSdp5gJvwgy8yFmwkIg33eW1p8_5X7mvnlrUHq5tcGOgAyJxmw/viewform?usp=pp_url&entry.1572500727=INTERESTS&entry.1033697044=SKILLS&entry.868625781=DEPARTMENT" 
 CSV_PATH = Path(__file__).with_name("professors.csv")
 
 # How much each CSV column counts toward a match
@@ -55,8 +59,10 @@ def normalize(text):
 def split_items(cell):
     return [item.strip() for item in re.split(r"[;,]", cell) if item.strip()]
 
-# DATA AND MATCHING
 
+# ---------------------------------------------------------------
+# DATA AND MATCHING
+# ---------------------------------------------------------------
 @st.cache_data
 def load_professors(path, modified):  # "modified" reloads the data when the CSV changes
     df = pd.read_csv(path, encoding="utf-8-sig").fillna("")
@@ -121,9 +127,27 @@ vectorizer, prof_matrix = build_index(professors)
 
 st.session_state.setdefault("searches", [])
 
+def record_search(interests, skills, department):
+    """Send one anonymous response to the searches Google Form."""
+    if not SEARCH_FORM_LINK:
+        return
+    values = {"INTERESTS": interests, "SKILLS": skills, "DEPARTMENT": department}
+    link = urlsplit(SEARCH_FORM_LINK)
+    fields = {key: values[word] or "none"
+              for key, word in parse_qsl(link.query) if word in values}
+    if not fields:
+        print("SEARCH_FORM_LINK has no INTERESTS, SKILLS or DEPARTMENT fields")
+        return
+    url = f"https://docs.google.com{link.path.replace('viewform', 'formResponse')}"
+    try:
+        urlopen(url, data=urlencode(fields).encode(), timeout=5)
+    except Exception as error:  # never break a search because saving failed
+        print(f"Could not record search: {error!r}")  # shows in Manage app logs
 
+
+# ---------------------------------------------------------------
 # INTERFACE
-
+# ---------------------------------------------------------------
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;600;700&display=swap');
@@ -187,7 +211,7 @@ if photos:
     [data-testid="stMainBlockContainer"], .block-container {{
         background: rgba(255,255,255,.90);
         border-radius: 28px;
-               padding-bottom: 3rem;
+        padding-bottom: 3rem;
     }}
     @media (max-width: 640px) {{
         [data-testid="stMainBlockContainer"], .block-container {{
@@ -205,7 +229,7 @@ else:
     st.warning("Background photo not found. Files next to app.py: "
                + ", ".join(sorted(f.name for f in here.iterdir())))
 
-st.caption("Student prototype! Not an official William & Mary website.")
+st.caption("Student prototype. Not an official William & Mary website.")
 tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
 departments = sorted(professors["Department"].unique())
 
@@ -227,6 +251,9 @@ with tab1:
         chosen = st.multiselect("Limit to departments (optional)", departments)
         top_n = st.slider("Number of matches", 1, 10, 3)
 
+        if SEARCH_FORM_LINK:
+            st.caption("Searches are saved without your name to improve Wrensearch. "
+                       "Please don't type personal details.")
         if st.button("Find matches"):
             if not interests.strip():
                 st.warning("Tell us about your interests first.")
@@ -242,6 +269,8 @@ with tab1:
                     "top_department": pool.iloc[results[0][0]]["Department"] if best >= POSSIBLE else None,
                     "score": best,
                 })
+                record_search(interests, skills,
+                              st.session_state.searches[-1]["top_department"] or "No strong match")
                 st.session_state.results = [(pool.iloc[i].to_dict(), score, why)
                                             for i, score, why in results]
                 st.rerun()
@@ -262,9 +291,21 @@ with tab1:
                     st.write(f"**Methods:** {row['Research Methods']}")
                     st.write(f"**Skills:** {row['Skills'] or 'Not listed'}")
 
+    if FORM_LINK:
+        st.divider()
+        st.write("Help us improve Wrensearch. The form takes about a minute.")
+        st.link_button("Give feedback", FORM_LINK)
+
+
 with tab2, st.container(key="dashboard"):
-    st.caption("Will be a dashboard for administrators based on student responses.")
+    st.caption("Preview: shows searches from your current session only.")
     log = pd.DataFrame(st.session_state.searches)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Faculty listed", len(professors))
+    m2.metric("Searches this session", len(log))
+    m3.metric("Unmatched searches",
+              0 if log.empty else int((log["score"] < POSSIBLE).sum()))
+
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("Faculty listed by department")
