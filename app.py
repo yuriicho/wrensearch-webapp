@@ -176,6 +176,28 @@ button[role="tab"]:hover p {{color:#8C6D2C !important;}}
   <div class="tagline">The Research Discovery Platform for William &amp; Mary Students</div>
 </div>
 """, unsafe_allow_html=True)
+import base64
+
+photo = Path(__file__).with_name("campus.jpg")
+if photo.exists():
+    data = base64.b64encode(photo.read_bytes()).decode()
+    st.markdown(f"""
+    <style>
+    .stApp {{
+        background-image:
+            linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.92)),
+            url("data:image/jpeg;base64,{data}");
+        background-size: cover;
+        background-position: center 65%;
+        background-attachment: fixed;
+    }}
+    .block-container {{
+        background: rgba(255,255,255,.82);
+        border-radius: 28px;
+        padding-bottom: 3rem;
+    }}
+    </style>
+    """, unsafe_allow_html=True)
 st.caption("Student prototype. Not an official William & Mary website.")
 tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
 departments = sorted(professors["Department"].unique())
