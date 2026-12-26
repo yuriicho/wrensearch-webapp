@@ -73,9 +73,9 @@ def load_professors(path, modified):  # "modified" reloads the data when the CSV
 
 
 def clean_url(url):
-    """Return a clickable link, or None if the cell doesn't hold a web address."""
+    """Return a clickable link, or an empty string if the cell doesn't hold a web address."""
     if " " in url or "." not in url:
-        return None  # blank, "N/A", "none yet", etc.
+        return ""  # blank, "N/A", "none yet", etc.
     return url if url.lower().startswith(("http://", "https://")) else f"https://{url}"
 
 
