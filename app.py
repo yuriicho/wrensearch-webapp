@@ -187,7 +187,17 @@ if photos:
     [data-testid="stMainBlockContainer"], .block-container {{
         background: rgba(255,255,255,.90);
         border-radius: 28px;
-        padding-bottom: 3rem;
+               padding-bottom: 3rem;
+    }}
+    @media (max-width: 640px) {{
+        [data-testid="stMainBlockContainer"], .block-container {{
+            background: rgba(255,255,255,.80);
+            width: calc(100% - 28px);
+            margin: 4.5rem auto 2rem;
+            padding: 1.2rem 1rem 2rem;
+        }}
+        .banner {{ padding: 1.4rem 1.2rem; }}
+        .banner .name {{ font-size: 2.2rem; }}
     }}
     </style>
     """, unsafe_allow_html=True)
