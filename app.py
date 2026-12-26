@@ -55,10 +55,8 @@ def normalize(text):
 def split_items(cell):
     return [item.strip() for item in re.split(r"[;,]", cell) if item.strip()]
 
-
-# ---------------------------------------------------------------
 # DATA AND MATCHING
-# ---------------------------------------------------------------
+
 @st.cache_data
 def load_professors(path, modified):  # "modified" reloads the data when the CSV changes
     df = pd.read_csv(path, encoding="utf-8-sig").fillna("")
@@ -123,9 +121,9 @@ vectorizer, prof_matrix = build_index(professors)
 
 st.session_state.setdefault("searches", [])
 
-# ---------------------------------------------------------------
+
 # INTERFACE
-# ---------------------------------------------------------------
+
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;600;700&display=swap');
