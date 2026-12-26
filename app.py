@@ -14,7 +14,6 @@ from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 st.set_page_config(page_title="Wrensearch", layout="wide")
-
 GREEN, GOLD = "#115740", "#B9975B"
 
 CSV_PATH = Path(__file__).with_name("professors.csv")
@@ -183,16 +182,19 @@ if photo.exists():
     data = base64.b64encode(photo.read_bytes()).decode()
     st.markdown(f"""
     <style>
-    .stApp {{
+    [data-testid="stAppViewContainer"], .stApp {{
         background-image:
-            linear-gradient(rgba(255,255,255,.78), rgba(255,255,255,.92)),
-            url("data:image/jpeg;base64,{data}");
-        background-size: cover;
-        background-position: center 65%;
-        background-attachment: fixed;
+            linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.60)),
+            url("data:image/jpeg;base64,{data}") !important;
+        background-size: cover !important;
+        background-position: center 65% !important;
+        background-attachment: fixed !important;
+    }}
+    [data-testid="stMain"], [data-testid="stHeader"] {{
+        background: transparent !important;
     }}
     .block-container {{
-        background: rgba(255,255,255,.82);
+        background: rgba(255,255,255,.88);
         border-radius: 28px;
         padding-bottom: 3rem;
     }}
