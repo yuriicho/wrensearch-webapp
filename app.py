@@ -4,6 +4,7 @@ Keep professors.csv in the same folder as this file.
 Run:  pip install streamlit pandas scikit-learn
       streamlit run app.py
 """
+import base64
 import re
 import time
 from pathlib import Path
@@ -14,6 +15,7 @@ from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 st.set_page_config(page_title="Wrensearch", layout="wide")
+
 GREEN, GOLD = "#115740", "#B9975B"
 
 CSV_PATH = Path(__file__).with_name("professors.csv")
@@ -72,7 +74,7 @@ def load_professors(path, modified):  # "modified" reloads the data when the CSV
 
 
 def clean_url(url):
-    """Return a clickable link, or an empty string if the cell doesn't hold a web address."""
+    """Return a clickable link, or None if the cell doesn't hold a web address."""
     if " " in url or "." not in url:
         return ""  # blank, "N/A", "none yet", etc.
     return url if url.lower().startswith(("http://", "https://")) else f"https://{url}"
@@ -148,14 +150,6 @@ st.markdown(f"""
     border-radius:999px; padding:.45rem 1.5rem;}}
 .stButton button:hover, .stLinkButton a:hover {{background:{GOLD}; color:#000; border-color:{GOLD};}}
 
-/* background: soft green and gold light over a faint dot texture */
-.stApp {{
-    background-image:
-        radial-gradient(circle at 0% 0%, rgba(17,87,64,.16), transparent 45%),
-        radial-gradient(circle at 100% 100%, rgba(185,151,91,.24), transparent 50%),
-        radial-gradient(rgba(17,87,64,.13) 1px, transparent 1.5px);
-    background-size: 100% 100%, 100% 100%, 22px 22px;
-    background-attachment: fixed;}}
 [data-testid="stHeader"] {{background:transparent;}}
 
 /* selected tab in gold instead of red */
@@ -175,31 +169,34 @@ button[role="tab"]:hover p {{color:#8C6D2C !important;}}
   <div class="tagline">The Research Discovery Platform for William &amp; Mary Students</div>
 </div>
 """, unsafe_allow_html=True)
-import base64
 
-photo = Path(__file__).with_name("campus.jpg")
-if photo.exists():
-    data = base64.b64encode(photo.read_bytes()).decode()
+# Campus photo background: any image whose name starts with "campus"
+here = Path(__file__).parent
+photos = [f for f in here.iterdir()
+          if f.name.lower().startswith("campus") and f.suffix.lower() in (".jpg", ".jpeg", ".png")]
+if photos:
+    data = base64.b64encode(photos[0].read_bytes()).decode()
+    mime = "png" if photos[0].suffix.lower() == ".png" else "jpeg"
     st.markdown(f"""
     <style>
-    [data-testid="stAppViewContainer"], .stApp {{
-        background-image:
-            linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.60)),
-            url("data:image/jpeg;base64,{data}") !important;
-        background-size: cover !important;
-        background-position: center 65% !important;
-        background-attachment: fixed !important;
+    [data-testid="stApp"] {{
+        background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.50)),
+                    url("data:image/{mime};base64,{data}") center 65% / cover fixed !important;
     }}
-    [data-testid="stMain"], [data-testid="stHeader"] {{
+    [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {{
         background: transparent !important;
     }}
-    .block-container {{
-        background: rgba(255,255,255,.88);
+    [data-testid="stMainBlockContainer"], .block-container {{
+        background: rgba(255,255,255,.90);
         border-radius: 28px;
         padding-bottom: 3rem;
     }}
     </style>
     """, unsafe_allow_html=True)
+else:
+    st.warning("Background photo not found. Files next to app.py: "
+               + ", ".join(sorted(f.name for f in here.iterdir())))
+
 st.caption("Student prototype. Not an official William & Mary website.")
 tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
 departments = sorted(professors["Department"].unique())
