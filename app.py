@@ -185,8 +185,9 @@ def show_professor(row):
     st.subheader(f"{row['Name']} ({row['Department']})")
     st.write(f"**Research areas:** {row['Research Areas']}")
     st.write(f"**Contact:** {row['Email'] or 'No email listed, check the department directory'}")
-    if row["Website"]:
-        st.link_button("Visit webpage", row["Website"])
+    url = row["Website"]
+    if isinstance(url, str) and url.startswith("http"):
+        st.link_button("Visit webpage", url)
 
 
 with tab1:
