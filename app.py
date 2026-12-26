@@ -195,7 +195,7 @@ else:
     st.warning("Background photo not found. Files next to app.py: "
                + ", ".join(sorted(f.name for f in here.iterdir())))
 
-st.caption("Student prototype. Not an official William & Mary website.")
+st.caption("Student prototype! Not an official William & Mary website.")
 tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
 departments = sorted(professors["Department"].unique())
 
@@ -253,7 +253,7 @@ with tab1:
                     st.write(f"**Skills:** {row['Skills'] or 'Not listed'}")
 
 with tab2, st.container(key="dashboard"):
-    st.caption("Built from searches made in this browser session")
+    st.caption("Will be a dashboard for administrators based on student responses.")
     log = pd.DataFrame(st.session_state.searches)
     c1, c2 = st.columns(2)
     with c1:
