@@ -18,6 +18,8 @@ st.set_page_config(page_title="Wrensearch", layout="wide")
 
 GREEN, GOLD = "#115740", "#B9975B"
 
+SHOW_DASHBOARD = False  # change to True to bring the university dashboard back
+
 CSV_PATH = Path(__file__).with_name("professors.csv")
 
 # How much each CSV column counts toward a match
@@ -208,7 +210,10 @@ else:
                + ", ".join(sorted(f.name for f in here.iterdir())))
 
 st.caption("Student prototype. Not an official William & Mary website.")
-tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
+if SHOW_DASHBOARD:
+    tab1, tab2 = st.tabs(["Find a professor", "University dashboard"])
+else:
+    tab1, tab2 = st.container(), None
 departments = sorted(professors["Department"].unique())
 
 
@@ -264,28 +269,29 @@ with tab1:
                     st.write(f"**Methods:** {row['Research Methods']}")
                     st.write(f"**Skills:** {row['Skills'] or 'Not listed'}")
 
-with tab2, st.container(key="dashboard"):
-    st.caption("Preview: shows searches from your current session only.")
-    log = pd.DataFrame(st.session_state.searches)
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Faculty listed", len(professors))
-    m2.metric("Searches this session", len(log))
-    m3.metric("Unmatched searches",
-              0 if log.empty else int((log["score"] < POSSIBLE).sum()))
+if SHOW_DASHBOARD:
+    with tab2, st.container(key="dashboard"):
+        st.caption("Preview: shows searches from your current session only.")
+        log = pd.DataFrame(st.session_state.searches)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Faculty listed", len(professors))
+        m2.metric("Searches this session", len(log))
+        m3.metric("Unmatched searches",
+                  0 if log.empty else int((log["score"] < POSSIBLE).sum()))
 
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Faculty listed by department")
-        st.bar_chart(professors["Department"].value_counts())
-    with c2:
-        st.subheader("Student demand by department")
-        if log.empty or log["top_department"].dropna().empty:
-            st.info("Run a few searches to populate this.")
-        else:
-            st.bar_chart(log["top_department"].value_counts())
+        c1, c2 = st.columns(2)
+        with c1:
+            st.subheader("Faculty listed by department")
+            st.bar_chart(professors["Department"].value_counts())
+        with c2:
+            st.subheader("Student demand by department")
+            if log.empty or log["top_department"].dropna().empty:
+                st.info("Run a few searches to populate this.")
+            else:
+                st.bar_chart(log["top_department"].value_counts())
 
-    st.subheader("Unmatched demand")
-    st.write("This will give administrators insight into which departments "
-             "and resources may be lacking.")
-    if not log.empty and (log["score"] < POSSIBLE).any():
-        st.dataframe(log[log["score"] < POSSIBLE][["query", "score"]], hide_index=True)
+        st.subheader("Unmatched demand")
+        st.write("This will give administrators insight into which departments "
+                 "and resources may be lacking.")
+        if not log.empty and (log["score"] < POSSIBLE).any():
+            st.dataframe(log[log["score"] < POSSIBLE][["query", "score"]], hide_index=True)
